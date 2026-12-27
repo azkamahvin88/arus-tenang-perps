@@ -50,7 +50,7 @@ COMMIT8 = os.environ.get("COMMIT8", "")
 LIVE = os.environ.get("LIVE") == "1"
 STATE = os.environ.get("BOT_STATE", ".bot-state.json")
 UNDERLYINGS = ["BTC", "ETH", "SOL", "XRP", "DOGE"]
-GROSS, PER_ASSET, NOISE = 1.20, 0.40, 0.002
+GROSS, PER_ASSET, NOISE = 1.20, 0.24, 0.002  # venue caps one order at 25% of equity
 DAY_STOP, DAY_LOCK, REBAL_BAND = -0.025, 0.04, 0.05
 
 
