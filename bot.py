@@ -105,11 +105,12 @@ def perp_symbols():
         symbol = inst.get("symbol", "")
         for asset in UNDERLYINGS:
             if symbol.upper().startswith(asset) and asset not in found:
-                found[asset] = symbol
+                found[asset] = (symbol, float(inst.get("qty_increment") or 0.00001))
     return found
 
 
-def order(symbol, side, qty, state, effect):
+def order(symbol, side, qty, state, effect, increment=0.00001):
+    qty = int(qty / increment) * increment if increment else qty
     state["n"] += 1
     save(state)
     body = {
@@ -117,7 +118,7 @@ def order(symbol, side, qty, state, effect):
         "symbol": symbol,
         "asset_class": "crypto",
         "side": side,
-        "qty": f"{round(qty, 5):.5f}",
+        "qty": f"{qty:.8f}".rstrip("0").rstrip("."),
         "type": "market",
         "time_in_force": "gtc",
         "position_effect": effect,
@@ -168,9 +169,9 @@ def tick():
         total = sum(abs(w) for w, _ in raw.values())
         for asset, (weight, price) in raw.items():
             frac = max(-PER_ASSET, min(PER_ASSET, GROSS * weight / total)) if total else 0
-            targets[symbols[asset]] = (frac * equity, price)
+            targets[symbols[asset][0]] = (frac * equity, price, symbols[asset][1])
     for symbol in set(current) | set(targets):
-        target_usd, price = targets.get(symbol, (0.0, None))
+        target_usd, price, increment = targets.get(symbol, (0.0, None, 0.00001))
         if price is None:
             # need a price to size a close; use position mark if present
             pos = next((p for p in positions if p["symbol"] == symbol), {})
@@ -184,7 +185,7 @@ def tick():
         if abs(diff) * price < 10:  # dust
             continue
         effect = "close" if target_qty == 0 or (current.get(symbol, 0) * target_qty < 0) else "open"
-        order(symbol, "buy" if diff > 0 else "sell", abs(diff), state, effect)
+        order(symbol, "buy" if diff > 0 else "sell", abs(diff), state, effect, increment)
     print(f"tick equity={equity:.2f} day_ret={day_ret:.4f} halted={halted} "
           f"targets={ {k: round(v[0]) for k, v in targets.items()} }", flush=True)
 
