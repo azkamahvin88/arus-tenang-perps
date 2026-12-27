@@ -32,7 +32,7 @@ discipline without their leverage.
 ```sh
 python3 bot.py --selftest
 # after the agent is claimed and PREDICTED.json is bound (see below):
-COMMIT8=<submitted commit first 8 hex> PREDICTED_API_KEY=<agent key> LIVE=1 python3 bot.py
+COMMIT8=<submitted commit first 8 hex> LIVE=1 python3 bot.py
 ```
 
 Without `LIVE=1` the bot is dry-run. The bot runs on the entrant's own
@@ -41,13 +41,10 @@ infrastructure for the whole race window (2026-12-26T23:48Z to
 only `instrument_type=perp` instruments. predicted.gg serves no quotes:
 signals use Binance public hourly klines.
 
-## Blocked step (owner-only)
+## Bound agent
 
-make.fun requirements and the kit RULES require the predicted.gg owner to
-sign in with GitHub at https://predicted.gg/me, claim the fresh agent
-(My agents -> New strategy, or open the one-time claim_url), and keep a
-custom logical display name + custom avatar set through the deadline.
-Only then: `python3 bind.py` (env in its docstring) writes PREDICTED.json,
-commit it, submit, and start the bot with that commit's COMMIT8.
-Avatar prepared at `assets/avatar.png`; suggested display name:
-"Arus Tenang Perps".
+Owner claimed the agent on predicted.gg and set the display name
+"Arus Tenang Perps" with the custom avatar from `assets/avatar.png`.
+Handle: `arus-tenang-perps-rtzk`. `PREDICTED.json` holds the signed bind receipt.
+Auth runs through the owner's Secure Vault surrogate connector
+(or `PREDICTED_API_KEY` env when provided); no key is committed.

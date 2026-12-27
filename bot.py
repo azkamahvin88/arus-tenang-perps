@@ -9,7 +9,7 @@ at most 40% per asset, only assets whose |trend| clears a noise floor.
 UTC-day guards: -2.5% day stop flattens and halts new opens that day;
 +4% day profit lock flattens to bank the split. Rebalance every 15 minutes,
 only when target differs from current by >5% of equity (fee/churn control).
-Dry-run unless LIVE=1. Env: PREDICTED_API_KEY, COMMIT8, LIVE=1 to trade.
+Dry-run unless LIVE=1. Env: COMMIT8 (auth via PREDICTED_API_KEY or surrogate connector), LIVE=1 to trade.
 Every race order is tagged mf1.<commit8>.<n> with a persisted counter.
 Only instrument_type=perp instruments are traded (asset-class purity).
 """
@@ -20,8 +20,32 @@ import sys
 import time
 import urllib.request
 
-API = os.environ.get("PREDICTED_API", "https://api.predicted.gg")
-KEY = os.environ.get("PREDICTED_API_KEY", "")
+API = os.environ.get("PREDICTED_API", "https://predicted.gg")
+
+CONNECTOR = os.environ.get("PREDICTED_CONNECTOR", "custom.predicted-arus")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise RuntimeError("redirect refused on authenticated request")
+
+
+def _authed(req):
+    """Attach bearer auth: env key if set, else Secure Vault surrogate."""
+    key = os.environ.get("PREDICTED_API_KEY", "")
+    if key:
+        req.add_header("Authorization", f"Bearer {key}")
+        return req
+    sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+    from dynamic_credentials import add_surrogate_to_request
+    add_surrogate_to_request(req, CONNECTOR, allowed_hosts=["predicted.gg"])
+    return req
+
+
+def _open_json(req):
+    with urllib.request.build_opener(_NoRedirect()).open(req, timeout=30) as resp:
+        return json.load(resp)
+
 COMMIT8 = os.environ.get("COMMIT8", "")
 LIVE = os.environ.get("LIVE") == "1"
 STATE = os.environ.get("BOT_STATE", ".bot-state.json")
@@ -34,11 +58,10 @@ def call(path, body=None):
     req = urllib.request.Request(
         API + path,
         data=json.dumps(body).encode() if body else None,
-        headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"},
+        headers={"Content-Type": "application/json"},
         method="POST" if body else "GET",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.load(resp)
+    return _open_json(_authed(req))
 
 
 def load_state():
@@ -170,8 +193,8 @@ def main():
         assert trend > 0 and GROSS <= 1.5 and PER_ASSET * len(UNDERLYINGS) >= GROSS
         print("selftest ok")
         return 0
-    if not KEY or len(COMMIT8) != 8:
-        print("need PREDICTED_API_KEY and COMMIT8 (8 hex of submitted commit)",
+    if len(COMMIT8) != 8:
+        print("need COMMIT8 (8 hex of submitted commit)",
               file=sys.stderr)
         return 2
     while True:
