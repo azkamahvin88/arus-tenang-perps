@@ -1,5 +1,9 @@
 # Arus Tenang Perps — predicted-perps-week-01
 
+[![make.fun · predicted-perps-week-01](https://make.fun/badge/predicted-perps-week-01.svg)](https://make.fun/bounty/predicted-perps-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)
+[![rank](https://make.fun/badge/predicted-perps-week-01/azkamahvin88/arus-tenang-perps/rank.svg)](https://make.fun/bounty/predicted-perps-week-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)
+[![reward](https://make.fun/badge/predicted-perps-week-01/azkamahvin88/arus-tenang-perps/reward.svg)](https://make.fun/bounty/predicted-perps-week-01?utm_source=github&utm_medium=readme&utm_campaign=predicted-perps-week-01)
+
 Live crypto perpetuals paper bot for predicted.gg, entered on make.fun
 ("Race a live crypto perps bot on predicted.gg for a week", $100 pot,
 top 25 paid, ranked by MPPM gamma=10 over UTC daily splits).
