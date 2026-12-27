@@ -76,7 +76,7 @@ def save(state):
 
 
 def hourly_closes(asset):
-    url = (f"https://api.binance.com/api/v3/klines?symbol={asset}USDT"
+    url = (f"https://data-api.binance.vision/api/v3/klines?symbol={asset}USDT"
            "&interval=1h&limit=72")
     with urllib.request.urlopen(url, timeout=15) as resp:
         rows = json.load(resp)
@@ -117,14 +117,17 @@ def order(symbol, side, qty, state, effect):
         "symbol": symbol,
         "asset_class": "crypto",
         "side": side,
-        "qty": f"{qty:.6f}",
+        "qty": f"{round(qty, 5):.5f}",
         "type": "market",
         "time_in_force": "gtc",
         "position_effect": effect,
     }
     print("ORDER", body, "live" if LIVE else "dry-run", flush=True)
     if LIVE:
-        print(call("/v1/orders", body), flush=True)
+        try:
+            print(call("/v1/orders", body), flush=True)
+        except Exception as exc:
+            print("order error", repr(exc), flush=True)
 
 
 def tick():
@@ -140,7 +143,7 @@ def tick():
         save(state)
     day_ret = equity / state["day_start_equity"] - 1 if state.get("day_start_equity") else 0
     symbols = perp_symbols()
-    positions = call("/v1/positions").get("positions", [])
+    positions = call("/v1/positions").get("items", [])
     current = {}
     for pos in positions:
         qty = float(pos.get("qty") or 0)
